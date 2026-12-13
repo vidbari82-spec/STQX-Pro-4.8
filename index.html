@@ -1,7 +1,12 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head><link rel="manifest" href="manifest.json">
-<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}</script>
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-v2.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="STQX PRO">
+<script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});}</script>
 
 <script>document.documentElement.classList.add("stqxLocked");/*BUILD:37.0*/window.STQX_BUILD="37.0";try{if(!localStorage.getItem("stqx_q36")){localStorage.removeItem("stqx_cfg");localStorage.removeItem("stqx_tuned_pairs");localStorage.setItem("stqx_q36","1")}}catch(e){}</script>
 
