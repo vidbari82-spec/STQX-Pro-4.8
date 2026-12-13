@@ -1,6 +1,34 @@
 <!DOCTYPE html>
 <html lang="bn">
-<head><link rel="manifest" href="manifest.json">
+<head>
+<style>html{background:#060914}</style>
+<script>
+/* STQX সুরক্ষা: পেজ না খুললে কারণ দেখায় ও এক চাপে ক্যাশ পরিষ্কার করে */
+(function(){
+ var errs=[];
+ window.addEventListener("error",function(e){errs.push((e.message||"error")+" @"+(e.lineno||"?"))});
+ window.addEventListener("unhandledrejection",function(e){errs.push("promise: "+(e.reason&&e.reason.message||e.reason))});
+ function fix(){
+  var p=[];
+  try{if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}))}catch(e){}
+  try{if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}))}catch(e){}
+  Promise.all(p).then(function(){location.reload()},function(){location.reload()})
+ }
+ window.stqxFix=fix;
+ setTimeout(function(){
+  var d=document.documentElement;
+  if(!d.classList.contains("stqxLocked")||document.getElementById("licScr"))return;
+  var b=document.createElement("div");
+  b.style.cssText="position:fixed;inset:0;z-index:2147483647;background:#060914;color:#e8ecf8;font:14px/1.7 system-ui,sans-serif;padding:24px;overflow:auto";
+  b.innerHTML='<h2 style="color:#00d4ff;text-align:center">STQX PRO</h2><p style="color:#ffc547;text-align:center">পেজ ঠিকমতো লোড হয়নি।</p>'+
+   '<button id="stqxFixBtn" style="display:block;margin:14px auto;padding:14px 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#22e08a,#00d4ff);color:#04101c;font-weight:800;font-size:16px">🔄 ক্যাশ মুছে আবার চেষ্টা করুন</button>'+
+   '<pre style="white-space:pre-wrap;color:#ff9aae;font-size:12px">'+(errs.length?errs.join("\n").replace(/</g,"&lt;"):"কোনো স্ক্রিপ্ট ত্রুটি ধরা পড়েনি")+'</pre>';
+  (document.body||d).appendChild(b);
+  document.getElementById("stqxFixBtn").onclick=fix
+ },5000)
+})();
+</script>
+<link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon-v2.png">
 <link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <meta name="mobile-web-app-capable" content="yes">
