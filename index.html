@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="STQX PRO">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});}</script>
 
-<script>document.documentElement.classList.add("stqxLocked");/*BUILD:37.0*/window.STQX_BUILD="37.0";try{if(!localStorage.getItem("stqx_q36")){localStorage.removeItem("stqx_cfg");localStorage.removeItem("stqx_tuned_pairs");localStorage.setItem("stqx_q36","1")}}catch(e){}</script>
+<script>document.documentElement.classList.add("stqxLocked");/*BUILD:37.1*/window.STQX_BUILD="37.1";try{if(!localStorage.getItem("stqx_q36")){localStorage.removeItem("stqx_cfg");localStorage.removeItem("stqx_tuned_pairs");localStorage.setItem("stqx_q36","1")}}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2755,7 +2755,22 @@ var CONTACT="";            /* ← নিজের যোগাযোগ লি�
 var K_LIC="stqx_lic3",K_DEV="stqx_dev2",K_SEEN="stqx_seen",K_FAIL="stqx_fail";
 var $=function(id){return document.getElementById(id)};
 var root=document.documentElement,scr=null,timer=0;
-function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+/* ফোন স্টোরেজে সেভ না হলেও যেন একই ডিভাইস কোড ও কী থাকে: মেমরি → localStorage → কুকি */
+var MEM={},STORE_OK=true;
+function ck(k,v){try{
+ if(v===undefined){var m=document.cookie.match(new RegExp("(?:^|; )"+k+"=([^;]*)"));return m?decodeURIComponent(m[1]):null}
+ document.cookie=k+"="+(v===null?"":encodeURIComponent(v))+"; path="+location.pathname.replace(/[^\/]*$/,"")+"; max-age="+(v===null?0:34000000)+"; SameSite=Lax"
+}catch(e){return null}}
+function ls(k,v){
+ if(v===undefined){
+  if(k in MEM)return MEM[k];
+  var x=null;try{x=localStorage.getItem(k)}catch(e){STORE_OK=false}
+  return x!==null?x:ck(k)
+ }
+ MEM[k]=v;ck(k,v);
+ try{if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}
+ catch(e){STORE_OK=false;try{localStorage.removeItem(k)}catch(x){}}
+}
 function devId(){
  var d=ls(K_DEV);
  if(!d||!/^\d{8}$/.test(d)){
@@ -2763,7 +2778,7 @@ function devId(){
   try{crypto.getRandomValues(b)}catch(e){for(var i=0;i<8;i++)b[i]=Math.random()*256}
   for(var j=0;j<8;j++)s+=String(b[j]%10);
   d=s;ls(K_DEV,d)
- }
+ }else if(!(K_DEV in MEM))ls(K_DEV,d);
  return d
 }
 function devShow(){var d=devId();return d.slice(0,4)+"-"+d.slice(4)}
@@ -2809,9 +2824,10 @@ function lock(msg,isErr){
    '<label>অ্যাক্সেস কী (অ্যাডমিনের দেওয়া পুরো কী পেস্ট করুন)</label>'+
    '<input id="licIn" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="140" placeholder="এখানে পুরো কী পেস্ট করুন">'+
    '<button type="button" class="btn go" id="licGo">✅ চালু করুন</button>'+
-   '<div class="lc" id="licCt"></div></div>';
+   '<div class="lc" id="licCt"></div><div class="lc" id="licSt"></div></div>';
   document.body.appendChild(scr);
   $("licDev").textContent=devShow();
+  $("licSt").textContent="v"+window.STQX_BUILD+(STORE_OK?"":" · ⚠️ ফোনে সেভ হচ্ছে না (স্টোরেজ বন্ধ বা ভর্তি)");
   $("licCt").textContent=CONTACT?("যোগাযোগ: "+CONTACT.replace(/^যোগাযোগ:?\s*/,"")):"";
   $("licCp").onclick=function(){copyText(devShow()).then(function(ok){$("licCp").textContent=ok?"✔ কপি হয়েছে":"ধরে কপি করুন"})};
   $("licIn").oninput=function(){this.value=groupKey(normKey(this.value).slice(0,106))};
