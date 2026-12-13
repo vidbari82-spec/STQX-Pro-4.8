@@ -291,7 +291,7 @@ html.stqxLocked,html.stqxLocked body{overflow:hidden}
 #licScr .dv{display:flex;gap:8px;align-items:center;background:#080f20;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 #licScr .dv b{flex:1;font-size:22px;letter-spacing:3px;color:var(--g);font-family:ui-monospace,Menlo,monospace;user-select:all;-webkit-user-select:all}
 #licScr .dv button{width:auto;padding:9px 13px;font-size:12px;background:#26344c;border:1px solid var(--line)}
-#licScr input#licIn{font-size:21px;letter-spacing:2px;text-align:center;font-family:ui-monospace,Menlo,monospace}
+#licScr input#licIn{font-size:13px;letter-spacing:1px;text-align:center;font-family:ui-monospace,Menlo,monospace}
 #licScr .lc{text-align:center;color:var(--mut);font-size:12px;margin-top:12px;line-height:1.7}
 </style>
 </head>
@@ -2634,49 +2634,84 @@ try{
 /* ===== v36 · লাইসেন্স (১৪ ডিজিটের নম্বর কী, অফলাইন) ===== */
 (function(){
 "use strict";
-/* sha256 + hmac (pure JS, no WebCrypto needed) */
-function sha256(m){
- var mp=Math.pow,mw=mp(2,32),H=[],K=[],pc=0,cand={},c,i,j;
- for(c=2;pc<64;c++){if(!cand[c]){for(i=0;i<313;i+=c)cand[i]=c;H[pc]=(mp(c,.5)*mw)|0;K[pc++]=(mp(c,1/3)*mw)|0}}
- H=H.slice(0,8);
- var len=m.length,w=[],n=(((len+8)>>6)+1)*16;
- for(i=0;i<n;i++)w[i]=0;
- for(i=0;i<len;i++)w[i>>2]|=m[i]<<((3-(i&3))*8);
- w[len>>2]|=0x80<<((3-(len&3))*8);
- w[n-1]=len*8;
- function rr(v,a){return(v>>>a)|(v<<(32-a))}
- for(j=0;j<n;j+=16){
-  var x=w.slice(j,j+16),old=H.slice(0,8),h=H.slice(0,8);
-  for(i=0;i<64;i++){
-   var w15=x[i-15],w2=x[i-2],a=h[0],e=h[4];
-   if(i>=16)x[i]=(x[i-16]+(rr(w15,7)^rr(w15,18)^(w15>>>3))+x[i-7]+(rr(w2,17)^rr(w2,19)^(w2>>>10)))|0;
-   var t1=(h[7]+(rr(e,6)^rr(e,11)^rr(e,25))+((e&h[5])^(~e&h[6]))+K[i]+x[i])|0;
-   var t2=((rr(a,2)^rr(a,13)^rr(a,22))+((a&h[1])^(a&h[2])^(h[1]&h[2])))|0;
-   h=[(t1+t2)|0].concat(h);h[4]=(h[4]+t1)|0;h.length=8
-  }
-  for(i=0;i<8;i++)H[i]=(H[i]+h[i])|0
- }
- var o=new Uint8Array(32);
- for(i=0;i<8;i++){o[i*4]=H[i]>>>24;o[i*4+1]=H[i]>>>16;o[i*4+2]=H[i]>>>8;o[i*4+3]=H[i]}
- return o
-}
+/* Ed25519 সিগনেচার যাচাই — অ্যাপে শুধু পাবলিক চাবি, গোপন চাবি নেই */
 function utf8(s){var o=[];s=unescape(encodeURIComponent(s));for(var i=0;i<s.length;i++)o.push(s.charCodeAt(i));return Uint8Array.from(o)}
-function hmac(key,msg){
- var k=utf8(key),i;if(k.length>64)k=sha256(k);
- var ip=new Uint8Array(64+msg.length),op=new Uint8Array(96);
- for(i=0;i<64;i++){var kb=k[i]||0;ip[i]=kb^0x36;op[i]=kb^0x5c}
- ip.set(msg,64);op.set(sha256(ip),64);return sha256(op)
+
+/* Ed25519 (pure JS, BigInt) — যাচাই */
+var M64=(1n<<64n)-1n,SHA_H=["6a09e667f3bcc908","bb67ae8584caa73b","3c6ef372fe94f82b","a54ff53a5f1d36f1","510e527fade682d1","9b05688c2b3e6c1f","1f83d9abfb41bd6b","5be0cd19137e2179"].map(function(h){return BigInt("0x"+h)}),SHA_K=["428a2f98d728ae22","7137449123ef65cd","b5c0fbcfec4d3b2f","e9b5dba58189dbbc","3956c25bf348b538","59f111f1b605d019","923f82a4af194f9b","ab1c5ed5da6d8118","d807aa98a3030242","12835b0145706fbe","243185be4ee4b28c","550c7dc3d5ffb4e2","72be5d74f27b896f","80deb1fe3b1696b1","9bdc06a725c71235","c19bf174cf692694","e49b69c19ef14ad2","efbe4786384f25e3","0fc19dc68b8cd5b5","240ca1cc77ac9c65","2de92c6f592b0275","4a7484aa6ea6e483","5cb0a9dcbd41fbd4","76f988da831153b5","983e5152ee66dfab","a831c66d2db43210","b00327c898fb213f","bf597fc7beef0ee4","c6e00bf33da88fc2","d5a79147930aa725","06ca6351e003826f","142929670a0e6e70","27b70a8546d22ffc","2e1b21385c26c926","4d2c6dfc5ac42aed","53380d139d95b3df","650a73548baf63de","766a0abb3c77b2a8","81c2c92e47edaee6","92722c851482353b","a2bfe8a14cf10364","a81a664bbc423001","c24b8b70d0f89791","c76c51a30654be30","d192e819d6ef5218","d69906245565a910","f40e35855771202a","106aa07032bbd1b8","19a4c116b8d2d0c8","1e376c085141ab53","2748774cdf8eeb99","34b0bcb5e19b48a8","391c0cb3c5c95a63","4ed8aa4ae3418acb","5b9cca4f7763e373","682e6ff3d6b2b8a3","748f82ee5defb2fc","78a5636f43172f60","84c87814a1f0ab72","8cc702081a6439ec","90befffa23631e28","a4506cebde82bde9","bef9a3f7b2c67915","c67178f2e372532b","ca273eceea26619c","d186b8c721c0c207","eada7dd6cde0eb1e","f57d4f7fee6ed178","06f067aa72176fba","0a637dc5a2c898a6","113f9804bef90dae","1b710b35131c471b","28db77f523047d84","32caab7b40c72493","3c9ebe0a15c9bebc","431d67c49c100d4c","4cc5d4becb3e42b6","597f299cfc657e2a","5fcb6fab3ad6faec","6c44198c4a475817"].map(function(h){return BigInt("0x"+h)});
+function sha512(m){
+ var H=SHA_H.slice(),len=m.length,tot=((len+17+127)>>7)<<7,b=new Uint8Array(tot),i,t;
+ b.set(m);b[len]=0x80;
+ var bl=BigInt(len)*8n;for(i=0;i<16;i++)b[tot-1-i]=Number((bl>>BigInt(8*i))&255n);
+ function ror(x,n){return((x>>n)|(x<<(64n-n)))&M64}
+ for(var o=0;o<tot;o+=128){
+  var W=[];
+  for(t=0;t<16;t++){var v=0n;for(i=0;i<8;i++)v=(v<<8n)|BigInt(b[o+t*8+i]);W.push(v)}
+  for(t=16;t<80;t++){
+   var s0=ror(W[t-15],1n)^ror(W[t-15],8n)^(W[t-15]>>7n),s1=ror(W[t-2],19n)^ror(W[t-2],61n)^(W[t-2]>>6n);
+   W.push((W[t-16]+s0+W[t-7]+s1)&M64)
+  }
+  var a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+  for(t=0;t<80;t++){
+   var S1=ror(e,14n)^ror(e,18n)^ror(e,41n),ch=(e&f)^((~e&M64)&g),t1=(h+S1+ch+SHA_K[t]+W[t])&M64;
+   var S0=ror(a,28n)^ror(a,34n)^ror(a,39n),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)&M64;
+   h=g;g=f;f=e;e=(d+t1)&M64;d=c;c=bb;bb=a;a=(t1+t2)&M64
+  }
+  H=[(H[0]+a)&M64,(H[1]+bb)&M64,(H[2]+c)&M64,(H[3]+d)&M64,(H[4]+e)&M64,(H[5]+f)&M64,(H[6]+g)&M64,(H[7]+h)&M64]
+ }
+ var out=new Uint8Array(64);
+ for(i=0;i<8;i++)for(t=0;t<8;t++)out[i*8+t]=Number((H[i]>>BigInt(56-8*t))&255n);
+ return out
 }
-var SECRET="4494dd45c37ecfaddba75efd43b802eb";
-function macDigits(dev,days){
- var h=hmac(SECRET,utf8("STQX|"+dev+"|"+days)),v=0;
- for(var i=0;i<6;i++)v=v*256+h[i];
- v=v%10000000000;var s=String(v);while(s.length<10)s="0"+s;return s
+var P=(1n<<255n)-19n,L=(1n<<252n)+27742317777372353535851937790883648493n;
+function md(a,m){var r=a%m;return r>=0n?r:r+m}
+function pw(b,e,m){var r=1n;b=md(b,m);while(e>0n){if(e&1n)r=r*b%m;b=b*b%m;e>>=1n}return r}
+function inv(a){return pw(a,P-2n,P)}
+var D=md(-121665n*inv(121666n),P),SQ1=pw(2n,(P-1n)/4n,P);
+function padd(p,q){
+ var A=md((p[1]-p[0])*(q[1]-q[0]),P),B=md((p[1]+p[0])*(q[1]+q[0]),P),C=md(p[3]*2n*D*q[3],P),Dd=md(p[2]*2n*q[2],P);
+ var E=B-A,F=Dd-C,G=Dd+C,H=B+A;
+ return[md(E*F,P),md(G*H,P),md(F*G,P),md(E*H,P)]
 }
+function pmul(p,s){var r=[0n,1n,1n,0n];while(s>0n){if(s&1n)r=padd(r,p);p=padd(p,p);s>>=1n}return r}
+function peq(p,q){return md(p[0]*q[2]-q[0]*p[2],P)===0n&&md(p[1]*q[2]-q[1]*p[2],P)===0n}
+function leInt(a){var v=0n;for(var i=a.length-1;i>=0;i--)v=(v<<8n)|BigInt(a[i]);return v}
+function leBytes(v,n){var o=new Uint8Array(n);for(var i=0;i<n;i++){o[i]=Number(v&255n);v>>=8n}return o}
+function pdec(b){
+ var y=leInt(b),sg=(y>>255n)&1n;y&=(1n<<255n)-1n;if(y>=P)return null;
+ var y2=y*y%P,x2=md((y2-1n)*inv(D*y2+1n),P),x=pw(x2,(P+3n)/8n,P);
+ if(md(x*x-x2,P)!==0n)x=x*SQ1%P;
+ if(md(x*x-x2,P)!==0n)return null;
+ if(x===0n&&sg===1n)return null;
+ if((x&1n)!==sg)x=P-x;
+ return[x,y,1n,x*y%P]
+}
+function penc(p){var zi=inv(p[2]),x=p[0]*zi%P,y=p[1]*zi%P;return leBytes(y|((x&1n)<<255n),32)}
+var BASE=pdec(leBytes(4n*inv(5n)%P,32));
+function edVerify(sig,msg,pub){
+ try{
+  if(sig.length!==64||pub.length!==32)return false;
+  var R=pdec(sig.slice(0,32)),A=pdec(pub),S=leInt(sig.slice(32));
+  if(!R||!A||S>=L)return false;
+  var buf=new Uint8Array(64+msg.length);buf.set(sig.slice(0,32),0);buf.set(pub,32);buf.set(msg,64);
+  var h=leInt(sha512(buf))%L;
+  return peq(pmul(BASE,S),padd(R,pmul(A,h)))
+ }catch(e){return false}
+}
+function hex2u8(h){var o=new Uint8Array(h.length/2);for(var i=0;i<o.length;i++)o[i]=parseInt(h.substr(i*2,2),16);return o}
+var B32="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function b32dec(s){var bits=0,acc=0,o=[];for(var i=0;i<s.length;i++){var v=B32.indexOf(s[i]);if(v<0)return null;acc=(acc<<5)|v;bits+=5;if(bits>=8){bits-=8;o.push((acc>>bits)&255);acc&=(1<<bits)-1}}return Uint8Array.from(o)}
+function normKey(s){return String(s||"").toUpperCase().replace(/[^A-Z2-9]/g,"").replace(/[IO]/g,"")}
+function groupKey(s){return s.replace(/(.{5})(?=.)/g,"$1-")}
+var PUB_HEX="18589d2918c5126d4889cbfdeb0c8fa8443fee1e3b14fbe80a6a7fdff6fdd529";
+var SHA_OK=(function(){try{
+ if(typeof BigInt==="undefined")return false;
+ var h="",o=sha512(utf8("abc"));for(var i=0;i<o.length;i++)h+=("0"+o[i].toString(16)).slice(-2);
+ return h==="ddaf35a193617abacc417349ae20413112e6fa4e89a97ea20a9eeee64b55d39a2192992a274fc1a836ba3c23a3feebbd454d4423643ce80e2a9ac94fa54ca49f"
+}catch(e){return false}})();
 function p4(n){var s=String(n);while(s.length<4)s="0"+s;return s}
 function dayToISO(d){var t=new Date(Date.UTC(2026,0,1+d));return t.getUTCFullYear()+"-"+("0"+(t.getUTCMonth()+1)).slice(-2)+"-"+("0"+t.getUTCDate()).slice(-2)}
 function isoToDay(s){var p=s.split("-");return Math.round((Date.UTC(+p[0],+p[1]-1,+p[2])-Date.UTC(2026,0,1))/86400000)}
-function groupKey(d){return d.replace(/(\d{4})(?=\d)/g,"$1-")}
 function copyText(t){
  try{var e=document.createElement("textarea");e.value=t;e.setAttribute("readonly","");e.style.cssText="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";document.body.appendChild(e);e.focus();e.select();e.setSelectionRange(0,t.length);var ok=document.execCommand("copy");document.body.removeChild(e);if(ok)return Promise.resolve(true)}catch(x){}
  try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(function(){return true},function(){return false})}catch(x){}
@@ -2684,7 +2719,7 @@ function copyText(t){
 }
 
 var CONTACT="";            /* ← নিজের যোগাযোগ লিখুন, যেমন: "WhatsApp: 01XXXXXXXXX" */
-var K_LIC="stqx_lic2",K_DEV="stqx_dev2",K_SEEN="stqx_seen",K_FAIL="stqx_fail";
+var K_LIC="stqx_lic3",K_DEV="stqx_dev2",K_SEEN="stqx_seen",K_FAIL="stqx_fail";
 var $=function(id){return document.getElementById(id)};
 var root=document.documentElement,scr=null,timer=0;
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
@@ -2701,13 +2736,20 @@ function devId(){
 function devShow(){var d=devId();return d.slice(0,4)+"-"+d.slice(4)}
 function fmt(e){var p=e.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function endOf(e){return new Date(e+"T23:59:59").getTime()}
+var vcache={},PUB=hex2u8(PUB_HEX);
 function verify(code){
- var d=String(code||"").replace(/\D/g,"");
- if(d.length!==14)return{ok:false,msg:"কী ১৪ ডিজিটের হতে হবে।"};
- var days=parseInt(d.slice(0,4),10),mac=d.slice(4);
- var okDev=macDigits(devId(),days)===mac,okAny=macDigits("00000000",days)===mac;
- if(!okDev&&!okAny)return{ok:false,msg:"কী-টি সঠিক নয়। আবার দেখে লিখুন, অথবা এই ফোনের ডিভাইস কোড দিয়ে নতুন কী নিন।"};
- return{ok:true,e:dayToISO(days)}
+ if(!SHA_OK)return{ok:false,msg:"এই ব্রাউজারে যাচাই চলছে না। Chrome-এর সর্বশেষ সংস্করণে লিংকটি খুলুন।"};
+ var k=normKey(code);
+ if(k.length!==106)return{ok:false,msg:"কী অসম্পূর্ণ। অ্যাডমিনের দেওয়া পুরো কী কপি করে পেস্ট করুন।"};
+ if(vcache[k])return vcache[k];
+ var b=b32dec(k),r;
+ if(!b||b.length<66)r={ok:false,msg:"কী-টি সঠিক নয়। পুরো কী আবার কপি করে পেস্ট করুন।"};
+ else{
+  var days=b[0]*256+b[1],sig=b.slice(2,66);
+  var ok=edVerify(sig,utf8("STQX2|"+devId()+"|"+days),PUB)||edVerify(sig,utf8("STQX2|00000000|"+days),PUB);
+  r=ok?{ok:true,e:dayToISO(days)}:{ok:false,msg:"কী-টি সঠিক নয়। আবার দেখে লিখুন, অথবা এই ফোনের ডিভাইস কোড দিয়ে নতুন কী নিন।"}
+ }
+ return vcache[k]=r
 }
 function clockOK(){
  var now=Date.now(),seen=parseInt(ls(K_SEEN)||"0",10)||0;
@@ -2731,15 +2773,15 @@ function lock(msg,isErr){
    '<div class="lm" id="licMsg"></div>'+
    '<label style="margin-top:0">আপনার ডিভাইস কোড (এটি অ্যাডমিনকে পাঠান)</label>'+
    '<div class="dv"><b id="licDev"></b><button type="button" id="licCp">📋 কপি</button></div>'+
-   '<label>অ্যাক্সেস কী (১৪ ডিজিট) লিখুন</label>'+
-   '<input id="licIn" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="0000-0000-0000-00">'+
+   '<label>অ্যাক্সেস কী (অ্যাডমিনের দেওয়া পুরো কী পেস্ট করুন)</label>'+
+   '<input id="licIn" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="140" placeholder="এখানে পুরো কী পেস্ট করুন">'+
    '<button type="button" class="btn go" id="licGo">✅ চালু করুন</button>'+
    '<div class="lc" id="licCt"></div></div>';
   document.body.appendChild(scr);
   $("licDev").textContent=devShow();
   $("licCt").textContent=CONTACT?("যোগাযোগ: "+CONTACT.replace(/^যোগাযোগ:?\s*/,"")):"";
   $("licCp").onclick=function(){copyText(devShow()).then(function(ok){$("licCp").textContent=ok?"✔ কপি হয়েছে":"ধরে কপি করুন"})};
-  $("licIn").oninput=function(){var d=this.value.replace(/\D/g,"").slice(0,14);this.value=groupKey(d)};
+  $("licIn").oninput=function(){this.value=groupKey(normKey(this.value).slice(0,106))};
   $("licGo").onclick=function(){
    var v=$("licIn").value;
    var bl=blocked();if(bl){showMsg("অনেকবার ভুল হয়েছে। "+bl+" মিনিট পরে চেষ্টা করুন।",true);return}
@@ -2748,7 +2790,7 @@ function lock(msg,isErr){
    if(!r.ok){failed();showMsg(r.msg,true);return}
    if(endOf(r.e)<Date.now()){showMsg("এই কী-এর মেয়াদ "+fmt(r.e)+" তারিখে শেষ হয়েছে। নতুন কী নিন।",true);return}
    if(!clockOK()){showMsg("ফোনের তারিখ/সময় ঠিক করুন, তারপর আবার চেষ্টা করুন।",true);return}
-   ls(K_FAIL,"0");ls(K_LIC,v.replace(/\D/g,""));$("licIn").value="";
+   ls(K_FAIL,"0");ls(K_LIC,normKey(v));$("licIn").value="";
    check()
   }
  }
