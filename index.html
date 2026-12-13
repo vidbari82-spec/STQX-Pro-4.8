@@ -36,7 +36,7 @@
 <meta name="apple-mobile-web-app-title" content="STQX PRO">
 <script>if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){r.update()}).catch(function(){});}</script>
 
-<script>document.documentElement.classList.add("stqxLocked");/*BUILD:38.0*/window.STQX_BUILD="38.0";try{if(!localStorage.getItem("stqx_q36")){localStorage.removeItem("stqx_cfg");localStorage.removeItem("stqx_tuned_pairs");localStorage.setItem("stqx_q36","1")}}catch(e){}</script>
+<script>document.documentElement.classList.add("stqxLocked");/*BUILD:38.1*/window.STQX_BUILD="38.1";try{if(!localStorage.getItem("stqx_q36")){localStorage.removeItem("stqx_cfg");localStorage.removeItem("stqx_tuned_pairs");localStorage.setItem("stqx_q36","1")}}catch(e){}</script>
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -2733,6 +2733,42 @@ function devId(){
  }else if(!(K_DEV in MEM))ls(K_DEV,d);
  return d
 }
+/* বাড়তি সেভ: IndexedDB ও Cache — যেকোনো একটা থাকলেই কী মনে থাকবে */
+var CAN={db:false,cache:false},CNAME="stqx-lic",CURL="./__stqx_lic";
+function idb(val){return new Promise(function(ok,no){
+ var q=indexedDB.open("stqx_lic_db",1);
+ q.onupgradeneeded=function(){q.result.createObjectStore("s")};
+ q.onerror=function(){no(q.error)};
+ q.onsuccess=function(){try{
+  var db=q.result,tx=db.transaction("s",val===undefined?"readonly":"readwrite"),st=tx.objectStore("s"),r=val===undefined?st.get("lic"):st.put(val,"lic");
+  tx.oncomplete=function(){db.close();CAN.db=true;ok(r.result)};tx.onerror=tx.onabort=function(){db.close();no(tx.error)}
+ }catch(e){no(e)}}
+})}
+function cacheIO(val){return caches.open(CNAME).then(function(c){
+ if(val===undefined)return c.match(CURL).then(function(r){CAN.cache=true;return r?r.json():null});
+ return c.put(CURL,new Response(JSON.stringify(val))).then(function(){CAN.cache=true})
+})}
+function safe(f){try{return f().catch(function(){return null})}catch(e){return Promise.resolve(null)}}
+var queue=Promise.resolve();
+function backup(){
+ var v={dev:ls(K_DEV),lic:ls(K_LIC)};
+ queue=queue.then(function(){return Promise.all([safe(function(){return idb(v)}),safe(function(){return cacheIO(v)})])})
+}
+function restore(){
+ var all=Promise.all([safe(function(){return idb()}),safe(function(){return cacheIO()})]).then(function(a){
+  var v=a[0]||a[1];if(!v)return;
+  /* সাধারণ স্টোরেজে কিছু না থাকলে ব্যাকআপ থেকে ফিরিয়ে আনে */
+  if(v.dev&&!ls(K_DEV))ls(K_DEV,v.dev);
+  if(v.lic&&!ls(K_LIC)&&ls(K_DEV)===v.dev)ls(K_LIC,v.lic)
+ });
+ return Promise.race([all,new Promise(function(r){setTimeout(r,2000)})])
+}
+function status(){
+ var c=false;try{ck("stqx_t","1");c=ck("stqx_t")==="1";ck("stqx_t",null)}catch(e){}
+ var l=false;try{localStorage.setItem("stqx_t","1");localStorage.removeItem("stqx_t");l=true}catch(e){}
+ function m(x){return x?"✔":"✖"}
+ return"v"+window.STQX_BUILD+" · সেভ: "+m(l)+m(c)+m(CAN.db)+m(CAN.cache)+(l||c||CAN.db||CAN.cache?"":" · ⚠️ ফোন কিছুই সেভ করতে দিচ্ছে না")
+}
 function devShow(){var d=devId();return d.slice(0,4)+"-"+d.slice(4)}
 function fmt(e){var p=e.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function endOf(e){return new Date(e+"T23:59:59").getTime()}
@@ -2773,7 +2809,7 @@ function lock(msg,isErr){
    '<div class="lc" id="licCt"></div><div class="lc" id="licSt"></div></div>';
   document.body.appendChild(scr);
   $("licDev").textContent=devShow();
-  $("licSt").textContent="v"+window.STQX_BUILD+(STORE_OK?"":" · ⚠️ ফোনে সেভ হচ্ছে না (স্টোরেজ বন্ধ বা ভর্তি)");
+  
   $("licCt").textContent=CONTACT?("যোগাযোগ: "+CONTACT.replace(/^যোগাযোগ:?\s*/,"")):"";
   $("licCp").onclick=function(){copyText(devShow()).then(function(ok){$("licCp").textContent=ok?"✔ কপি হয়েছে":"ধরে কপি করুন"})};
   $("licIn").oninput=function(){this.value=this.value.replace(/\D/g,"").slice(0,6)};
@@ -2785,11 +2821,12 @@ function lock(msg,isErr){
    if(!r.ok){failed();showMsg(r.msg,true);return}
    if(endOf(r.e)<Date.now()){showMsg("এই কী-এর মেয়াদ "+fmt(r.e)+" তারিখে শেষ হয়েছে। নতুন কী নিন।",true);return}
    if(!clockOK()){showMsg("ফোনের তারিখ/সময় ঠিক করুন, তারপর আবার চেষ্টা করুন।",true);return}
-   ls(K_FAIL,"0");ls(K_LIC,v.replace(/\D/g,""));$("licIn").value="";
+   ls(K_FAIL,"0");ls(K_LIC,v.replace(/\D/g,""));backup();$("licIn").value="";
    check()
   }
  }
  scr.style.display="flex";
+ $("licSt").textContent=status();
  showMsg(msg,isErr)
 }
 function unlock(e){
@@ -2803,7 +2840,7 @@ function unlock(e){
   if(t)t.insertAdjacentElement("afterend",bar);
   else{var h=document.querySelector("#pg-home");if(h)h.appendChild(bar)}
   bar.addEventListener("click",function(ev){
-   if(ev.target.closest&&ev.target.closest("button")){ls(K_LIC,null);check()}
+   if(ev.target.closest&&ev.target.closest("button")){ls(K_LIC,null);backup();check()}
   })
  }
  bar.innerHTML='<span>🔑 মেয়াদ: <b>'+fmt(e)+'</b> · <span class="'+(days<=3?"lw":"")+'">বাকি '+days+' দিন</span> · v'+(window.STQX_BUILD||"")+'</span><button type="button">কী পরিবর্তন</button>'
@@ -2817,11 +2854,15 @@ function check(){
  if(endOf(r.e)<Date.now()){lock("আপনার মেয়াদ "+fmt(r.e)+" তারিখে শেষ হয়েছে। চালিয়ে যেতে নতুন কী নিন (মাসিক নবায়ন)।",true);return}
  unlock(r.e)
 }
-try{
- check();
- clearInterval(timer);timer=setInterval(check,30000);
- document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})
-}catch(e){console.error("license",e)}
+function start(){
+ try{
+  check();backup();
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){})}catch(e){}
+  clearInterval(timer);timer=setInterval(check,30000);
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)check()})
+ }catch(e){console.error("license",e)}
+}
+restore().then(start,start);
 })();
 </script>
 <script>
